@@ -395,7 +395,15 @@ footer {
     transform: rotate(-5deg);
 }
 
+.banner-thumbs img:nth-child(2) {
+    transform: rotate(-2deg);
+}
+
 .banner-thumbs img:nth-child(3) {
+    transform: rotate(2deg);
+}
+
+.banner-thumbs img:nth-child(4) {
     transform: rotate(5deg);
 }
 
@@ -476,7 +484,7 @@ footer {
 
 .game-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 26px;
     perspective: 900px;
 }
@@ -823,8 +831,12 @@ footer {
         grid-template-columns: 1fr;
     }
 
+    .banner-thumbs {
+        flex-wrap: wrap;
+    }
+
     .banner-thumbs img {
-        width: 30%;
+        width: 44%;
     }
 
     .arcade-nav {
