@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Grove Town thumbnail: a snowy staff town at night under curfew">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05070b"/>
+      <stop offset="1" stop-color="#1c2a3a"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0" r="1">
+      <stop offset="0" stop-color="#e0a63a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#e0a63a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="#000" opacity="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="480" height="300" fill="url(#sky)"/>
+  <!-- grove treeline -->
+  <g fill="#0a0f14">
+    <polygon points="0,170 14,120 28,170"/><polygon points="20,170 38,104 56,170"/><polygon points="50,170 66,126 82,170"/>
+    <polygon points="380,168 398,110 416,168"/><polygon points="410,168 430,96 450,168"/><polygon points="440,168 458,118 480,168"/>
+    <rect y="150" width="480" height="22"/>
+  </g>
+  <!-- facility wall + watchtower in the distance -->
+  <rect x="150" y="128" width="200" height="22" fill="#121a22"/>
+  <rect x="236" y="92" width="14" height="40" fill="#121a22"/>
+  <rect x="228" y="86" width="30" height="10" fill="#121a22"/>
+  <circle cx="243" cy="91" r="2.5" fill="#c4271d"/>
+  <!-- snow ground -->
+  <rect y="200" width="480" height="100" fill="#c9c6bd"/>
+  <rect y="200" width="480" height="100" fill="#1c2a3a" opacity="0.55"/>
+  <!-- staff houses -->
+  <g>
+    <polygon points="70,160 120,128 170,160" fill="#2a2620"/>
+    <rect x="78" y="160" width="84" height="48" fill="#3a3a38"/>
+    <rect x="92" y="172" width="16" height="14" fill="#e0a63a"/>
+    <rect x="130" y="178" width="16" height="30" fill="#1a1a18"/>
+    <text x="120" y="152" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#d9d0b8">444</text>
+
+    <polygon points="300,158 352,124 404,158" fill="#2a2620"/>
+    <rect x="308" y="158" width="88" height="50" fill="#3a3a38"/>
+    <rect x="322" y="172" width="16" height="14" fill="#1a1a18"/>
+    <rect x="366" y="172" width="16" height="14" fill="#1a1a18"/>
+    <text x="352" y="150" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#d9d0b8">777</text>
+
+    <polygon points="186,166 236,136 286,166" fill="#24201b"/>
+    <rect x="194" y="166" width="84" height="44" fill="#343432"/>
+    <rect x="208" y="178" width="16" height="14" fill="#e0a63a"/>
+    <rect x="250" y="178" width="16" height="14" fill="#e0a63a" opacity="0.4"/>
+    <text x="236" y="160" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#d9d0b8">333</text>
+  </g>
+  <!-- streetlight -->
+  <rect x="176" y="150" width="3" height="78" fill="#1a1a18"/>
+  <rect x="170" y="148" width="14" height="4" fill="#1a1a18"/>
+  <polygon points="177,152 140,240 214,240" fill="url(#lamp)"/>
+  <!-- night patrol with torch -->
+  <g>
+    <polygon points="404,214 300,196 300,246" fill="url(#beam)" transform="rotate(4 404 214)"/>
+    <rect x="404" y="196" width="12" height="34" rx="4" fill="#0b0b0c"/>
+    <circle cx="410" cy="190" r="7" fill="#0b0b0c"/>
+    <rect x="398" y="210" width="10" height="4" fill="#0b0b0c"/>
+  </g>
+  <!-- fence -->
+  <g stroke="#0d1218" stroke-width="2">
+    <line x1="0" y1="234" x2="480" y2="234"/><line x1="0" y1="246" x2="480" y2="246"/>
+    <line x1="20" y1="226" x2="20" y2="252"/><line x1="80" y1="226" x2="80" y2="252"/>
+    <line x1="140" y1="226" x2="140" y2="252"/><line x1="320" y1="226" x2="320" y2="252"/>
+    <line x1="380" y1="226" x2="380" y2="252"/><line x1="440" y1="226" x2="440" y2="252"/>
+  </g>
+  <!-- snow -->
+  <g fill="#e4dccb" opacity="0.75">
+    <circle cx="40" cy="40" r="1.3"/><circle cx="96" cy="76" r="1"/><circle cx="150" cy="30" r="1.4"/><circle cx="210" cy="64" r="1"/>
+    <circle cx="268" cy="34" r="1.2"/><circle cx="330" cy="70" r="1.4"/><circle cx="390" cy="44" r="1"/><circle cx="452" cy="80" r="1.3"/>
+    <circle cx="60" cy="118" r="1"/><circle cx="300" cy="110" r="1.1"/><circle cx="420" cy="140" r="1"/><circle cx="120" cy="104" r="1.2"/>
+  </g>
+  <!-- title sign -->
+  <g transform="translate(240 268)">
+    <rect x="-96" y="-22" width="192" height="36" fill="#d9d0b8" stroke="#2a2620" stroke-width="3"/>
+    <text y="4" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="22" letter-spacing="3" fill="#2a2620">GROVE TOWN</text>
+  </g>
+  <!-- VHS overlay -->
+  <rect width="480" height="300" fill="url(#scan)"/>
+  <text x="16" y="28" font-family="Courier New, monospace" font-weight="bold" font-size="16" fill="#e4dccb">&#9654; PLAY</text>
+  <text x="16" y="46" font-family="Courier New, monospace" font-weight="bold" font-size="13" fill="#c4271d">CURFEW 21:00</text>
+  <text x="16" y="292" font-family="Courier New, monospace" font-size="11" fill="#8a8474">UNIT 333</text>
+</svg>
