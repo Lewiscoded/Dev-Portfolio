@@ -335,8 +335,26 @@ footer {
     color: #f3dc8f;
 }
 
-.nav-tag {
-    color: #b14be0;
+.view-toggle {
+    display: inline-flex;
+    border: 2px solid #6a0dad;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.view-toggle a {
+    padding: 7px 10px;
+    color: #e5ca72;
+}
+
+.view-toggle a:hover {
+    text-decoration: none;
+    background: rgba(106, 13, 173, 0.35);
+}
+
+.view-toggle a.active {
+    background: #e5ca72;
+    color: #0f0f10;
 }
 
 .arcade-page .games {

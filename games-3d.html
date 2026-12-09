@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Lewis&rsquo;s Vibe Arcade &mdash; 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="arcade3d/arcade3d.css?v=1" />
+    <script type="importmap">
+        { "imports": { "three": "./assets/vendor/three/three.module.js" } }
+    </script>
+</head>
+
+<body>
+    <div id="stage"></div>
+
+    <header class="a3-top">
+        <a href="index.html" class="a3-link">&#9664; Portfolio</a>
+        <nav class="view-toggle" aria-label="Arcade view">
+            <a href="games.html">2D</a>
+            <a href="games-3d.html" class="active" aria-current="page">3D</a>
+        </nav>
+    </header>
+
+    <aside class="a3-info">
+        <p id="info-state" class="a3-state">SELECT A GAME</p>
+        <h1 id="info-name">&nbsp;</h1>
+        <p id="info-tag">&nbsp;</p>
+        <a id="info-source" href="#" target="_blank" rel="noopener">Source &#8599;</a>
+    </aside>
+
+    <div class="a3-help">
+        <span><kbd>&#9664;</kbd><kbd>&#9654;</kbd> choose</span>
+        <span><kbd>Space</kbd> insert</span>
+        <span><kbd>Enter</kbd> start</span>
+        <span><kbd>Esc</kbd> eject</span>
+        <span class="a3-help-mouse">or click a cartridge, then the TV &middot; gamepads work too</span>
+    </div>
+
+    <div class="a3-touch" aria-label="Controller buttons">
+        <div class="a3-dpad">
+            <button data-btn="left" aria-label="Left">&#9664;</button>
+            <button data-btn="right" aria-label="Right">&#9654;</button>
+        </div>
+        <button data-btn="start" class="a3-start">START</button>
+        <div class="a3-ab">
+            <button data-btn="b" class="b">B</button>
+            <button data-btn="a" class="a">A</button>
+        </div>
+    </div>
+
+    <div id="loading" class="a3-screen">
+        <p class="blink">&#9654; INSERT COIN</p>
+        <small>loading the arcade&hellip;</small>
+    </div>
+
+    <div id="no-webgl" class="a3-screen hidden">
+        <p>Your browser can&rsquo;t show the 3D arcade.</p>
+        <a href="games.html">&#9654; Play the 2D arcade instead</a>
+    </div>
+
+    <div id="fade"></div>
+
+    <script type="module" src="arcade3d/main.js?v=1"></script>
+</body>
+
+</html>

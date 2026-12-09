@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lewis&rsquo;s Vibe Arcade</title>
-    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="styles.css?v=7" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,10 @@
 
     <nav class="arcade-nav">
         <a href="index.html" class="back-link">&#9664; Back to portfolio</a>
-        <span class="nav-tag">ARCADE</span>
+        <nav class="view-toggle" aria-label="Arcade view">
+            <a href="games.html" class="active" aria-current="page">2D</a>
+            <a href="games-3d.html">3D</a>
+        </nav>
     </nav>
 
     <main id="games" class="games">
@@ -110,7 +113,7 @@
         <p>Jesse J Lewis &copy;2026 &mdash; thanks for playing!</p>
     </footer>
 
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
 </body>
 
 </html>
