@@ -9,9 +9,14 @@
 // use a real gamepad, or the on-screen buttons on touch screens.
 
 import * as THREE from 'three';
-import { GAMES } from './games.js';
-import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js';
-import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GAMES } from './games.js?v=2';
+import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=2';
+import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,17 +35,31 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 $('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07050b');
 scene.fog = new THREE.Fog('#07050b', 3, 9);
 
+// soft studio reflections on the plastic, chrome and glass
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.14;
+
 const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 30);
 const EYE = new THREE.Vector3(0, 1.0, 1.0);
 const LOOK = new THREE.Vector3(0, 0.82, -0.6);
 camera.position.copy(EYE);
 scene.add(camera);
+
+// post-processing: bloom makes the TV, neon and LEDs glow
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.35, 0.95);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 
 // wait for the pixel font so canvas text isn't drawn in a fallback font
 await Promise.race([
@@ -86,7 +105,7 @@ const slotPos = consoleBox.slotTop.clone().add(new THREE.Vector3(0, CART.h / 2 -
 
 const ctrl = buildController();
 camera.add(ctrl.root);
-const CTRL_TILT = 1.05; // tilt the controller so you see its top face
+const CTRL_TILT = 0.82; // tilt the controller so you see its top face
 
 /* ---------------- Layout / resize ---------------- */
 
@@ -94,6 +113,8 @@ function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
     renderer.setSize(w, h);
+    composer.setSize(w, h);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     camera.aspect = aspect;
     // keep at least ~56° visible side to side on narrow screens
     const minH = THREE.MathUtils.degToRad(56);
@@ -106,10 +127,10 @@ function resize() {
     const halfH = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const halfW = halfH * aspect;
     const portrait = aspect < 0.9;
-    const s = Math.min(0.82, (halfW * (portrait ? 1.8 : 1.3)) / 0.34);
+    const s = Math.min(0.74, (halfW * (portrait ? 1.7 : 1.2)) / 0.34);
     ctrl.root.scale.setScalar(s);
     // on tall phone screens, lift the hands up so they sit above the touch buttons
-    const y = portrait ? -halfH * 0.42 : -halfH + 0.07 * s;
+    const y = portrait ? -halfH * 0.36 : -halfH + 0.115 * s;
     ctrl.root.position.set(0, y, -depth);
     ctrl.root.userData.baseY = ctrl.root.position.y;
 }
@@ -170,7 +191,7 @@ function insert(i) {
             c.mesh.rotation.y = 0;
         }
     }, () => {
-        consoleBox.led.material.color.set('#3bff6b');
+        consoleBox.led.setColor('#3bff6b');
         tv.glow.color.set(GAMES[i].accent);
         state = 'loaded';
         updateInfo();
@@ -184,7 +205,7 @@ function eject(then) {
     const c = carts[inserted];
     const from = c.mesh.position.clone();
     const above = slotPos.clone().add(new THREE.Vector3(0, 0.16, 0.06));
-    consoleBox.led.material.color.set('#ff3b30');
+    consoleBox.led.setColor('#ff3b30');
     tv.glow.color.set('#8fa8ff');
     tween(0.8, (e, raw) => {
         if (raw < 0.35) {
@@ -253,13 +274,6 @@ function animateHands(action) {
 }
 
 const tmpV = new THREE.Vector3();
-function aimThumb(pivot, local) {
-    // point the thumb (its +Z) at a spot on the controller, stretching a little if needed
-    const dist = pivot.position.distanceTo(local);
-    pivot.scale.z = THREE.MathUtils.clamp(dist / 0.05, 0.85, 1.7);
-    ctrl.pad.localToWorld(tmpV.copy(local));
-    pivot.lookAt(tmpV);
-}
 
 function updateHands(dt, time) {
     const k = 1 - Math.exp(-dt * 10);
@@ -271,25 +285,8 @@ function updateHands(dt, time) {
     const bob = reduceMotion ? 0 : Math.sin(time * 1.6) * 0.004;
     ctrl.root.position.y = ctrl.root.userData.baseY + bob;
     ctrl.root.rotation.set(CTRL_TILT + hand.tiltX, 0, hand.tiltZ);
-
-    // D-pad rocks toward the pressed direction
-    ctrl.dpad.rotation.z = -hand.dir.x * 0.25 * hand.dpadPress;
-    ctrl.dpad.rotation.x = hand.dir.y * 0.25 * hand.dpadPress;
-
-    const top = ctrl.TOP;
-    const left = new THREE.Vector3(
-        ctrl.dpad.position.x + hand.dir.x * 0.01 * hand.dpadPress,
-        top + 0.012 - 0.008 * hand.dpadPress,
-        ctrl.dpad.position.z + 0.004
-    );
-    aimThumb(ctrl.thumbs.left, left);
-
-    const btn = ctrl.buttons[hand.rightTarget] || ctrl.buttons.a;
-    for (const b of Object.values(ctrl.buttons)) {
-        b.position.y = b.userData.rest - (b === btn ? 0.003 * hand.rightPress : 0);
-    }
-    const right = new THREE.Vector3(btn.position.x + 0.004, top + 0.012 - 0.008 * hand.rightPress, btn.position.z + 0.004);
-    aimThumb(ctrl.thumbs.right, right);
+    ctrl.root.updateMatrixWorld(true);
+    ctrl.update(hand); // D-pad rock, button presses, thumbs (models.js)
 }
 
 /* ---------------- Keyboard ---------------- */
@@ -397,10 +394,7 @@ let time = 0;
 let tvTimer = 0;
 const camLook = new THREE.Vector3().copy(LOOK);
 
-function frame() {
-    const now = performance.now();
-    const dt = Math.min((now - lastNow) / 1000, 0.05);
-    lastNow = now;
+function update(dt) {
     time += dt;
 
     pollGamepad();
@@ -412,7 +406,7 @@ function frame() {
         const target = state === 'menu' && i === sel ? 1 : 0;
         c.lift += (target - c.lift) * (1 - Math.exp(-dt * 10));
         c.mesh.position.y = c.rest.y + c.lift * 0.035 + (target ? Math.sin(time * 3) * 0.003 : 0);
-        c.mesh.userData.shellMat.emissiveIntensity = c.lift * (0.35 + Math.sin(time * 4) * 0.1);
+        c.mesh.userData.shellMat.emissiveIntensity = c.lift * (0.12 + Math.sin(time * 4) * 0.04);
     });
 
     // TV screen
@@ -437,9 +431,28 @@ function frame() {
     camera.lookAt(camLook);
 
     updateHands(dt, time);
-    renderer.render(scene, camera);
+}
+
+function frame() {
+    const now = performance.now();
+    update(Math.min((now - lastNow) / 1000, 0.05));
+    lastNow = now;
+    composer.render();
     requestAnimationFrame(frame);
 }
 
 $('loading').classList.add('hidden');
-frame();
+
+// ?paused stops the loop so screenshots can step time by hand (used for testing)
+if (new URLSearchParams(location.search).has('paused')) {
+    window.__arcade = {
+        input,
+        step(seconds) {
+            for (let t = 0; t < seconds; t += 1 / 30) update(1 / 30);
+            composer.render();
+        },
+    };
+    window.__arcade.step(0.1);
+} else {
+    frame();
+}
