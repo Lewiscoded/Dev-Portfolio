@@ -8,9 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="arcade3d/arcade3d.css?v=1" />
+    <link rel="stylesheet" href="arcade3d/arcade3d.css?v=2" />
     <script type="importmap">
-        { "imports": { "three": "./assets/vendor/three/three.module.js" } }
+        {
+            "imports": {
+                "three": "./assets/vendor/three/three.module.js",
+                "three/addons/": "./assets/vendor/three/addons/"
+            }
+        }
     </script>
 </head>
 
@@ -64,7 +69,7 @@
 
     <div id="fade"></div>
 
-    <script type="module" src="arcade3d/main.js?v=1"></script>
+    <script type="module" src="arcade3d/main.js?v=2"></script>
 </body>
 
 </html>
