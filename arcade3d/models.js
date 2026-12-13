@@ -399,9 +399,9 @@ function letterTexture(letter, color) {
 
 function skinMaterial() {
     return new THREE.MeshPhysicalMaterial({
-        color: '#c99479', roughness: 0.55, metalness: 0,
-        sheen: 0.25, sheenColor: new THREE.Color('#ff8f6e'), sheenRoughness: 0.6,
-        clearcoat: 0.08, clearcoatRoughness: 0.6,
+        color: '#4a2c1d', roughness: 0.48, metalness: 0,
+        sheen: 0.35, sheenColor: new THREE.Color('#a0624a'), sheenRoughness: 0.5,
+        clearcoat: 0.15, clearcoatRoughness: 0.5,
         bumpMap: noiseTex(6, 50), bumpScale: 0.15,
     });
 }
@@ -649,7 +649,7 @@ export function buildController() {
 
     /* ---- hands ---- */
     const skin = skinMaterial();
-    const nailMat = new THREE.MeshPhysicalMaterial({ color: '#e8b8a4', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 });
+    const nailMat = new THREE.MeshPhysicalMaterial({ color: '#a8796a', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 });
     const sleeveMat = new THREE.MeshPhysicalMaterial({
         color: '#2f1050', roughness: 0.95, sheen: 1, sheenColor: new THREE.Color('#9a5ad8'), sheenRoughness: 0.8,
         bumpMap: ribbedCuffTexture(), bumpScale: 1.2, side: THREE.DoubleSide,
