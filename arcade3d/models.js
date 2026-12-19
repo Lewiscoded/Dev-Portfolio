@@ -122,7 +122,7 @@ export function buildRoom(scene, { neonTexture, posterTextures }) {
 
     // game posters on the wall
     posterTextures.forEach((tex, i) => {
-        const x = [-2.25, -1.85, 1.85, 2.25][i] ?? 0;
+        const x = [-2.25, -1.85, 1.85, 2.25, -1.45][i] ?? 0;
         const frame = rbox(0.36, 0.5, 0.025, 0.008, plastic('#0c0c0e', { roughness: 0.3 }));
         frame.position.set(x, 1.3 + (i % 2) * 0.12, -1.22);
         const art = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.46), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));

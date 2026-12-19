@@ -425,6 +425,10 @@ footer {
     transform: rotate(5deg);
 }
 
+.banner-thumbs img:nth-child(5) {
+    transform: rotate(-3deg);
+}
+
 .arcade-banner:hover .banner-thumbs img {
     transform: rotate(0) translateY(-4px) scale(1.05);
 }
@@ -505,6 +509,15 @@ footer {
     grid-template-columns: repeat(2, 1fr);
     gap: 26px;
     perspective: 900px;
+}
+
+/* an odd game out sits centered on the last row */
+@media (min-width: 601px) {
+    .game-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: calc(50% - 13px);
+    }
 }
 
 .game-card {

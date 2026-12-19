@@ -39,4 +39,13 @@ export const GAMES = [
         color: '#1c2a3a',
         accent: '#c4271d',
     },
+    {
+        name: 'Small Arms Brigade',
+        url: 'https://lewiscoded.github.io/Small-Arms-Brigade/',
+        source: 'https://github.com/Lewiscoded/Small-Arms-Brigade',
+        thumb: './assets/games/small-arms-brigade.jpg',
+        tagline: 'Toy soldiers. Real grudges.',
+        color: '#4d7f37',
+        accent: '#ffd23c',
+    },
 ];
