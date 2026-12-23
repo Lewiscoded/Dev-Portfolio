@@ -1,6 +1,7 @@
 // games.js — the cartridges in the 3D arcade.
 // Add a game here and it gets its own cartridge on the shelf and a page in the TV menu.
 // `color` tints the cartridge shell, `accent` is used for the label stripe and TV glow.
+// Set `shelved: true` to keep a game on the shelf but stop it being played.
 
 export const GAMES = [
     {
@@ -35,7 +36,8 @@ export const GAMES = [
         url: 'https://lewiscoded.github.io/Grove-Town/',
         source: 'https://github.com/Lewiscoded/Grove-Town',
         thumb: './assets/games/grove-town.jpg',
-        tagline: 'Be home before the siren.',
+        tagline: 'Shelved for repairs. Back soon.',
+        shelved: true, // shows on the shelf greyed out with a SHELVED sticker; can't be inserted
         color: '#1c2a3a',
         accent: '#c4271d',
     },

@@ -14,8 +14,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GAMES } from './games.js?v=3';
-import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=2';
+import { GAMES } from './games.js?v=4';
+import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
 import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=4';
 
 const $ = (id) => document.getElementById(id);
@@ -173,9 +173,15 @@ function setSelection(i) {
     updateInfo();
 }
 
+let denied = 0; // seconds left on the "can't play this one yet" message
+
 function insert(i) {
     if (state !== 'menu') return;
     setSelection(i);
+    if (GAMES[i].shelved) {
+        denied = 1.4;
+        return;
+    }
     state = 'inserting';
     inserted = i;
     const c = carts[i];
@@ -386,7 +392,8 @@ function updateInfo() {
     $('info-name').textContent = g.name;
     $('info-tag').textContent = g.tagline;
     $('info-source').href = g.source;
-    $('info-state').textContent = state === 'loaded' ? 'CARTRIDGE IN — PRESS START' : 'SELECT A GAME';
+    $('info-state').textContent = state === 'loaded' ? 'CARTRIDGE IN — PRESS START'
+        : g.shelved ? 'SHELVED — BACK SOON' : 'SELECT A GAME';
 }
 updateInfo();
 
@@ -399,6 +406,7 @@ const camLook = new THREE.Vector3().copy(LOOK);
 
 function update(dt) {
     time += dt;
+    denied = Math.max(0, denied - dt);
 
     pollGamepad();
     runTweens(dt);
@@ -417,7 +425,7 @@ function update(dt) {
     const dynamic = state === 'inserting' || state === 'ejecting' || state === 'starting';
     if (dynamic || tvTimer > 1 / 15) {
         tvTimer = 0;
-        if (state === 'menu') tvScreen.drawMenu(GAMES, images, sel, time);
+        if (state === 'menu') tvScreen.drawMenu(GAMES, images, sel, time, denied);
         else if (state === 'inserting') tvScreen.drawStatic('READING CART...');
         else if (state === 'ejecting') tvScreen.drawStatic('NO SIGNAL');
         else if (state === 'loaded') tvScreen.drawTitle(GAMES[inserted], images[inserted], time);
