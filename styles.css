@@ -743,6 +743,55 @@ footer {
     box-shadow: 0 1px 0 #3b0766;
 }
 
+/* shelved games: visible but not playable */
+.game-card.shelved .game-screen img {
+    filter: grayscale(1) brightness(0.55) contrast(1.1);
+}
+
+.game-card.shelved:hover .game-screen img {
+    transform: none;
+    filter: grayscale(1) brightness(0.6) contrast(1.1);
+}
+
+.shelf-tape {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 44%;
+    z-index: 2;
+    padding: 10px 0;
+    text-align: center;
+    font-family: "Press Start 2P", "Courier New", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    color: #0f0f10;
+    background: repeating-linear-gradient(45deg, #e5ca72 0 18px, #d4b55a 18px 36px);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    transform: rotate(-6deg);
+}
+
+.game-card.shelved .shelf-note {
+    color: #e5ca72;
+    font-size: 0.85rem;
+}
+
+.play-btn.disabled {
+    background: #2a2a2f;
+    color: #777;
+    box-shadow: 0 4px 0 #18181b;
+    cursor: not-allowed;
+}
+
+.play-btn.disabled:hover {
+    background: #2a2a2f;
+    transform: none;
+    box-shadow: 0 4px 0 #18181b;
+}
+
+.banner-thumbs img.shelved-thumb {
+    filter: grayscale(1) brightness(0.6);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     .insert-coin,

@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lewis&rsquo;s Vibe Arcade</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,18 +89,19 @@
                 </div>
             </article>
 
-            <article class="game-card" style="--accent:#c4271d">
-                <a class="game-screen" href="https://lewiscoded.github.io/Grove-Town/" target="_blank" rel="noopener">
+            <article class="game-card shelved" style="--accent:#c4271d">
+                <div class="game-screen" aria-label="Grove Town is shelved for repairs">
                     <img src="./assets/games/grove-town.jpg" alt="Grove Town title thumbnail" />
-                    <span class="press-start">&#9654; PRESS START</span>
-                </a>
+                    <span class="shelf-tape">SHELVED &middot; UNDER REPAIR</span>
+                </div>
                 <div class="game-info">
-                    <div class="game-meta"><span class="level">LVL 04</span><span class="players">1P STORY</span></div>
+                    <div class="game-meta"><span class="level">LVL 04</span><span class="players">SHELVED</span></div>
                     <h3>Grove Town</h3>
                     <p>First-person analog horror. You&rsquo;re sixteen in a prison staff town &mdash; finish your Youth Work Order and be home before the siren.</p>
+                    <p class="shelf-note">&#128295; Shelved while I rework it. Check back soon.</p>
                     <div class="chips"><span>three.js</span><span>PSX renderer</span><span>Story-driven</span></div>
                     <div class="game-controls">
-                        <a class="play-btn" href="https://lewiscoded.github.io/Grove-Town/" target="_blank" rel="noopener">&#9654; Play</a>
+                        <span class="play-btn disabled" aria-disabled="true">Back soon</span>
                         <a class="src-btn" href="https://github.com/Lewiscoded/Grove-Town" target="_blank" rel="noopener">Source</a>
                     </div>
                 </div>

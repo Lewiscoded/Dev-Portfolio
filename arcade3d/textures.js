@@ -54,7 +54,9 @@ export function makeLabelTexture(game, img) {
 
     ctx.fillStyle = '#111';
     ctx.fillRect(0, 0, c.width, c.height);
+    if (game.shelved) ctx.filter = 'grayscale(1) brightness(0.6)';
     drawCover(ctx, img, 10, 10, 300, 186);
+    ctx.filter = 'none';
 
     // stripe with the name
     ctx.fillStyle = game.accent;
@@ -65,7 +67,33 @@ export function makeLabelTexture(game, img) {
     fitText(ctx, game.name.toUpperCase(), 290, 18);
     ctx.fillText(game.name.toUpperCase(), c.width / 2, 233);
 
+    if (game.shelved) drawShelvedTape(ctx, c.width / 2, 100, 340, 40, 14);
+
     return canvasTexture(c);
+}
+
+// Yellow/black "SHELVED" tape across a shelved game's art
+function drawShelvedTape(ctx, cx, cy, w, h, size, text = 'SHELVED') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.1);
+    ctx.fillStyle = '#e5ca72';
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = '#c9a94c';
+    for (let x = -w / 2; x < w / 2; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, -h / 2);
+        ctx.lineTo(x + 12, -h / 2);
+        ctx.lineTo(x + 12 - h * 0.6, h / 2);
+        ctx.lineTo(x - h * 0.6, h / 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = '#111';
+    ctx.font = `${size}px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, 2);
+    ctx.restore();
 }
 
 /* ---------------- Neon sign ---------------- */
@@ -132,7 +160,7 @@ export class TVScreen {
     }
 
     // The game-select menu
-    drawMenu(games, images, index, time) {
+    drawMenu(games, images, index, time, denied = 0) {
         const { ctx } = this;
         const g = ctx.createLinearGradient(0, 0, 0, 480);
         g.addColorStop(0, '#1d0f33');
@@ -143,9 +171,13 @@ export class TVScreen {
         this._text('SELECT GAME', 320, 44, 22, GOLD);
 
         // thumbnail of the highlighted game
-        ctx.fillStyle = games[index].accent;
+        const shelved = games[index].shelved;
+        ctx.fillStyle = shelved ? '#444' : games[index].accent;
         ctx.fillRect(116, 80, 408, 258);
+        if (shelved) ctx.filter = 'grayscale(1) brightness(0.55)';
         drawCover(ctx, images[index], 120, 84, 400, 250);
+        ctx.filter = 'none';
+        if (shelved) drawShelvedTape(ctx, 320, 200, 420, 48, 16, 'SHELVED · UNDER REPAIR');
 
         fitText(ctx, games[index].name.toUpperCase(), 520, 20);
         const size = parseInt(ctx.font, 10);
@@ -164,7 +196,14 @@ export class TVScreen {
             ctx.fillRect(320 - games.length * 12 + i * 24 + 4, 428, 14, 8);
         });
 
-        this._text('◀▶ CHOOSE   A INSERT', 320, 458, 11, '#9a8fb0');
+        this._text(shelved ? '◀▶ CHOOSE   BACK SOON' : '◀▶ CHOOSE   A INSERT', 320, 458, 11, '#9a8fb0');
+
+        // shake + message when you try to insert a shelved game
+        if (denied > 0 && Math.floor(time * 6) % 2 === 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.75)';
+            ctx.fillRect(110, 262, 420, 52);
+            this._text("CAN'T PLAY THIS ONE YET", 320, 288, 14, '#ff6b5e');
+        }
         this._crt();
     }
 
