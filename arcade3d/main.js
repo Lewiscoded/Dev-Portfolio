@@ -17,7 +17,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAMES } from './games.js?v=4';
 import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
-import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=5';
+import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -292,6 +292,8 @@ function animateHands(action) {
 
 const tmpV = new THREE.Vector3();
 
+const drawSize = new THREE.Vector2();
+
 function updateHands(dt, time) {
     const k = 1 - Math.exp(-dt * 10);
     hand.tiltX += (0 - hand.tiltX) * k;
@@ -303,7 +305,9 @@ function updateHands(dt, time) {
     ctrl.root.position.y = ctrl.root.userData.baseY + bob;
     ctrl.root.rotation.set(CTRL_TILT + hand.tiltX, 0, hand.tiltZ);
     ctrl.root.updateMatrixWorld(true);
-    ctrl.update(hand); // D-pad rock, button presses, thumbs (models.js)
+    hand.time = time;
+    hand.resY = renderer.getDrawingBufferSize(drawSize).y;
+    ctrl.update(hand); // D-pad rock, button presses, thumbs, cosmic skin (models.js)
 }
 
 /* ---------------- Keyboard ---------------- */

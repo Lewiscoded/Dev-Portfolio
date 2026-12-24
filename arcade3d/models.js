@@ -397,13 +397,82 @@ function letterTexture(letter, color) {
 
 /* ---- skin + hands ---- */
 
+// "Cosmic being" skin: glossy black with a drifting starfield/nebula seen *through* the hands
+// (sampled in screen space, so it looks like a window into space) and a purple/gold rim glow.
+function cosmicTexture() {
+    return canvasTex(1024, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#020106';
+        ctx.fillRect(0, 0, w, h);
+        // soft nebula clouds (drawn 3x3 so the texture tiles seamlessly)
+        const clouds = [
+            ['rgba(148,25,236,0.4)', 0.25, 0.3, 0.35], ['rgba(60,90,255,0.3)', 0.7, 0.65, 0.3],
+            ['rgba(229,202,114,0.18)', 0.55, 0.2, 0.22], ['rgba(177,75,224,0.25)', 0.15, 0.8, 0.28],
+            ['rgba(40,10,90,0.6)', 0.85, 0.15, 0.32],
+        ];
+        for (const [color, cx, cy, r] of clouds) {
+            for (const ox of [-1, 0, 1]) for (const oy of [-1, 0, 1]) {
+                const x = (cx + ox) * w, y = (cy + oy) * h, rr = r * w;
+                const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+                g.addColorStop(0, color);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+            }
+        }
+        // stars: lots of tiny ones, a few bright ones with a glow
+        for (let i = 0; i < 1400; i++) {
+            const x = Math.random() * w, y = Math.random() * h;
+            const b = Math.random();
+            ctx.fillStyle = `rgba(255,${235 + Math.random() * 20},${220 + Math.random() * 35},${0.35 + b * 0.65})`;
+            ctx.fillRect(x, y, b > 0.92 ? 2 : 1, b > 0.92 ? 2 : 1);
+        }
+        for (let i = 0; i < 40; i++) {
+            const x = Math.random() * w, y = Math.random() * h, r = 4 + Math.random() * 8;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.25, i % 3 ? 'rgba(200,170,255,0.6)' : 'rgba(255,230,160,0.6)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+    }, { color: true });
+}
+
 function skinMaterial() {
-    return new THREE.MeshPhysicalMaterial({
-        color: '#4a2c1d', roughness: 0.48, metalness: 0,
-        sheen: 0.35, sheenColor: new THREE.Color('#a0624a'), sheenRoughness: 0.5,
-        clearcoat: 0.15, clearcoatRoughness: 0.5,
-        bumpMap: noiseTex(6, 50), bumpScale: 0.15,
+    const mat = new THREE.MeshPhysicalMaterial({
+        color: '#030206', roughness: 0.3, metalness: 0,
+        clearcoat: 0.8, clearcoatRoughness: 0.2,
+        sheen: 0.2, sheenColor: new THREE.Color('#6b2bb3'), sheenRoughness: 0.4,
+        emissive: '#ffffff', emissiveIntensity: 1.25, emissiveMap: cosmicTexture(),
     });
+    const uniforms = {
+        uTime: { value: 0 },
+        uResY: { value: 900 },
+        uRim: { value: new THREE.Color('#9b4dff') },
+        uRim2: { value: new THREE.Color('#e5ca72') },
+    };
+    mat.userData.cosmic = uniforms;
+    mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>
+                uniform float uTime;
+                uniform float uResY;
+                uniform vec3 uRim;
+                uniform vec3 uRim2;`)
+            .replace('#include <emissivemap_fragment>', `
+                // starfield in screen space, slowly drifting
+                vec2 suv = gl_FragCoord.xy / uResY * 0.85 + vec2(uTime * 0.008, uTime * 0.003);
+                vec3 space = texture2D(emissiveMap, suv).rgb;
+                // a second, larger layer moving the other way for depth
+                space += texture2D(emissiveMap, suv * 0.45 + vec2(-uTime * 0.004, 0.37)).rgb * 0.45;
+                totalEmissiveRadiance *= space;
+                // glowing rim on the edges of the hands (purple fading to gold)
+                float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.2);
+                totalEmissiveRadiance += mix(uRim, uRim2, 0.5 + 0.5 * sin(uTime * 0.6)) * fres * 0.5;
+            `);
+    };
+    return mat;
 }
 
 function ribbedCuffTexture() {
@@ -731,6 +800,10 @@ export function buildController(handModels) {
     const target = new THREE.Vector3();
     const lift = new THREE.Vector3();
     function update(h) {
+        if (skin.userData.cosmic) {
+            skin.userData.cosmic.uTime.value = h.time || 0;
+            skin.userData.cosmic.uResY.value = h.resY || 900;
+        }
         dpad.rotation.z = -h.dir.x * 0.22 * h.dpadPress;
         dpad.rotation.x = h.dir.y * 0.22 * h.dpadPress;
 
