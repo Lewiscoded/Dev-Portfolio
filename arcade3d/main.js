@@ -14,9 +14,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAMES } from './games.js?v=4';
 import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
-import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=4';
+import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,6 +69,13 @@ await Promise.race([
 ]);
 const images = await Promise.all(GAMES.map((g) => loadImage(g.thumb)));
 
+// rigged hand models (if they fail to load, you just see the controller)
+const gltf = new GLTFLoader();
+const [leftHand, rightHand] = await Promise.all(
+    ['left', 'right'].map((side) => gltf.loadAsync(`./assets/models/hands/${side}.glb`).catch(() => null))
+);
+const handModels = leftHand && rightHand ? { left: leftHand.scene, right: rightHand.scene } : null;
+
 /* ---------------- Build the world ---------------- */
 
 const posterTextures = images.map((img) => {
@@ -106,7 +114,7 @@ const carts = GAMES.map((game, i) => {
 });
 const slotPos = consoleBox.slotTop.clone().add(new THREE.Vector3(0, CART.h / 2 - 0.045, 0));
 
-const ctrl = buildController();
+const ctrl = buildController(handModels);
 camera.add(ctrl.root);
 const CTRL_TILT = 0.82; // tilt the controller so you see its top face
 
@@ -458,6 +466,7 @@ $('loading').classList.add('hidden');
 if (new URLSearchParams(location.search).has('paused')) {
     window.__arcade = {
         input,
+        ctrl,
         step(seconds) {
             for (let t = 0; t < seconds; t += 1 / 30) update(1 / 30);
             composer.render();
