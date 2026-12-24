@@ -468,7 +468,9 @@ function skinMaterial() {
                 space += texture2D(emissiveMap, suv * 0.45 + vec2(-uTime * 0.004, 0.37)).rgb * 0.45;
                 totalEmissiveRadiance *= space;
                 // glowing rim on the edges of the hands (purple fading to gold)
-                float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.2);
+                vec3 nN = normal / max(length(normal), 1e-5);            // safe normalize (no NaN)
+                vec3 vV = vViewPosition / max(length(vViewPosition), 1e-5);
+                float fres = pow(clamp(1.0 - abs(dot(nN, vV)), 0.0, 1.0), 3.2);
                 totalEmissiveRadiance += mix(uRim, uRim2, 0.5 + 0.5 * sin(uTime * 0.6)) * fres * 0.5;
             `);
     };
