@@ -406,117 +406,6 @@ function skinMaterial() {
     });
 }
 
-// a smooth stretched ball (palms, muscles)
-function blob(material, sx, sy, sz) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), material);
-    m.scale.set(sx, sy, sz);
-    return m;
-}
-
-// One finger: a chain of joints. Each segment is a capsule pointing along +Z from its joint,
-// and bending a joint is rotation.x (positive curls it downward).
-function finger({ lengths, radius, material, nail }) {
-    const joints = [];
-    lengths.forEach((len, i) => {
-        const r = radius * (1 - i * 0.08);
-        const joint = new THREE.Group();
-        const seg = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 12, 24), material);
-        seg.rotation.x = Math.PI / 2;
-        seg.position.z = len / 2;
-        joint.add(seg);
-        if (i > 0) {
-            joint.position.z = lengths[i - 1];
-            joints[i - 1].add(joint);
-        }
-        joints.push(joint);
-    });
-    if (nail) {
-        const i = lengths.length - 1;
-        const len = lengths[i];
-        const r = radius * (1 - i * 0.08);
-        const n = blob(nail, r * 0.78, r * 0.28, len * 0.42);
-        n.position.set(0, r * 0.82, len * 0.62);
-        n.rotation.x = -0.12;
-        joints[i].add(n);
-    }
-    return { root: joints[0], joints };
-}
-
-// A smooth, tapered, rounded-end tube that follows a curve (thumbs, wrists).
-// Built once; call update(points, radiusAt) to reshape it (used every frame for the thumbs).
-function taperedTube(material, tubular = 40, radial = 22, cap = 7) {
-    const rings = cap + tubular + 1 + cap;
-    const perRing = radial + 1;
-    const geo = new THREE.BufferGeometry();
-    const position = new THREE.BufferAttribute(new Float32Array(rings * perRing * 3), 3);
-    position.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', position);
-    const uv = new Float32Array(rings * perRing * 2);
-    for (let r = 0; r < rings; r++) for (let j = 0; j < perRing; j++) {
-        uv[(r * perRing + j) * 2] = j / radial;
-        uv[(r * perRing + j) * 2 + 1] = r / (rings - 1);
-    }
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    const index = [];
-    for (let r = 0; r < rings - 1; r++) for (let j = 0; j < radial; j++) {
-        const a = r * perRing + j, b = a + perRing;
-        index.push(a, a + 1, b, b, a + 1, b + 1);
-    }
-    geo.setIndex(index);
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.frustumCulled = false;
-
-    const c = new THREE.Vector3(), n = new THREE.Vector3(), bn = new THREE.Vector3(), v = new THREE.Vector3();
-    let ri = 0;
-    const ring = (center, N, B, radius) => {
-        for (let j = 0; j <= radial; j++) {
-            const a = (j / radial) * Math.PI * 2;
-            v.copy(center).addScaledVector(N, Math.cos(a) * radius).addScaledVector(B, Math.sin(a) * radius);
-            position.setXYZ(ri * perRing + j, v.x, v.y, v.z);
-        }
-        ri++;
-    };
-
-    mesh.update = (points, radiusAt) => {
-        const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
-        const frames = curve.computeFrenetFrames(tubular, false);
-        ri = 0;
-        // rounded start cap
-        const r0 = radiusAt(0), p0 = curve.getPointAt(0), t0 = frames.tangents[0];
-        for (let k = cap; k >= 1; k--) {
-            const th = (k / cap) * Math.PI / 2;
-            ring(c.copy(p0).addScaledVector(t0, -r0 * Math.sin(th)), frames.normals[0], frames.binormals[0], r0 * Math.cos(th) + 1e-5);
-        }
-        for (let i = 0; i <= tubular; i++) {
-            const u = i / tubular;
-            ring(curve.getPointAt(u), frames.normals[i], frames.binormals[i], radiusAt(u));
-        }
-        // rounded end cap
-        const r1 = radiusAt(1), p1 = curve.getPointAt(1), t1 = frames.tangents[tubular];
-        for (let k = 1; k <= cap; k++) {
-            const th = (k / cap) * Math.PI / 2;
-            ring(c.copy(p1).addScaledVector(t1, r1 * Math.sin(th)), frames.normals[tubular], frames.binormals[tubular], r1 * Math.cos(th) + 1e-5);
-        }
-        position.needsUpdate = true;
-        geo.computeVertexNormals();
-        geo.computeBoundingSphere();
-        mesh.curve = curve;
-    };
-    return mesh;
-}
-
-// smoothly interpolate between radius keyframes [[u, r], ...]
-const radiusCurve = (keys) => (u) => {
-    for (let i = 1; i < keys.length; i++) {
-        if (u <= keys[i][0]) {
-            const [u0, r0] = keys[i - 1], [u1, r1] = keys[i];
-            const t = (u - u0) / (u1 - u0);
-            return r0 + (r1 - r0) * (t * t * (3 - 2 * t));
-        }
-    }
-    return keys[keys.length - 1][1];
-};
-
 function ribbedCuffTexture() {
     return canvasTex(256, 64, (ctx, w, h) => {
         for (let x = 0; x < w; x += 8) {
@@ -530,7 +419,7 @@ function ribbedCuffTexture() {
     }, { repeat: [6, 1] });
 }
 
-export function buildController() {
+export function buildController(handModels) {
     const root = new THREE.Group(); // tilted by input
     const pad = new THREE.Group();
     root.add(pad);
@@ -647,122 +536,224 @@ export function buildController() {
         pad.add(bumper);
     }
 
-    /* ---- hands ---- */
+    /* ---- hands ----
+       Real rigged hand models (assets/models/hands, WebXR generic-hand, MIT).
+       Joint convention: each joint's -Z runs along the finger, +Y faces out of the back of the hand,
+       so curling a finger is a negative rotation about the joint's X axis. */
     const skin = skinMaterial();
-    const nailMat = new THREE.MeshPhysicalMaterial({ color: '#a8796a', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.15 });
     const sleeveMat = new THREE.MeshPhysicalMaterial({
         color: '#2f1050', roughness: 0.95, sheen: 1, sheenColor: new THREE.Color('#9a5ad8'), sheenRoughness: 0.8,
         bumpMap: ribbedCuffTexture(), bumpScale: 1.2, side: THREE.DoubleSide,
     });
-    const thumbs = {};
+    const sleeveBodyMat = new THREE.MeshPhysicalMaterial({
+        color: '#2f1050', roughness: 0.95, sheen: 1, sheenColor: new THREE.Color('#9a5ad8'), sheenRoughness: 0.8, side: THREE.DoubleSide,
+    });
 
-    const THUMB_RADIUS = radiusCurve([[0, 0.0165], [0.35, 0.0125], [0.78, 0.0097], [1, 0.0091]]);
-    const up = new THREE.Vector3(0, 1, 0);
+    // Pose settings (right hand; the left hand is the mirror image). Tweakable while testing.
+    const HAND = {
+        scale: 1.15,                      // the controller is bigger than a real one, so the hands are too
+        fingers: [-0.4, -0.4, -0.82],     // direction the fingers point before curling
+        back: [0.7, 0.6, 0.3],            // direction the back of the hand faces (up toward you, like a real grip)
+        // each hand is positioned so its relaxed thumb tip rests here (left: D-pad, right: button diamond)
+        anchor: [0.062, 0, 0.002],
+        restFlex: 0.25,                   // how bent the thumb is when resting
+        maxFlex: 0.9,
+        curl: {                           // radians per joint: [proximal, intermediate, distal]
+            index: [-0.6, -0.7, -0.35],
+            middle: [-1.2, -1.2, -0.6],
+            ring: [-1.2, -1.2, -0.6],
+            pinky: [-1.25, -1.15, -0.55],
+        },
+        spread: { index: 0.05, middle: 0, ring: -0.05, pinky: -0.12 },
+        thumbLift: [0, 0.0055, 0.004],    // thumb pad rests this far above the button
+    };
 
-    for (const s of [-1, 1]) {
-        const hand = new THREE.Group();
-        pad.add(hand);
+    const FINGERS = ['index', 'middle', 'ring', 'pinky'];
+    const SEGS = ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal'];
+    const hands = {};
 
-        // one smooth palm wrapped round the outside of the grip
-        const palm = blob(skin, 0.038, 0.024, 0.058);
-        palm.position.set(s * 0.09, -0.007, 0.07);
-        palm.rotation.set(0.12, s * 0.32, -s * 0.38);
-        hand.add(palm);
+    if (handModels) {
+        for (const [side, model] of Object.entries(handModels)) {
+            const s = side === 'left' ? -1 : 1;
+            const holder = new THREE.Group();
+            holder.add(model);
+            pad.add(holder);
 
-        // thumb: a tapered, curved tube rebuilt every frame as it reaches for a button
-        const thumbMesh = taperedTube(skin);
-        hand.add(thumbMesh);
-        const nail = blob(nailMat, 0.0068, 0.0022, 0.0085);
-        hand.add(nail);
-        thumbs[s < 0 ? 'left' : 'right'] = { mesh: thumbMesh, nail, side: s };
+            const bones = {};
+            model.traverse((o) => {
+                if (o.isSkinnedMesh) {
+                    o.material = skin;
+                    o.frustumCulled = false;
+                    o.castShadow = true;
+                    o.receiveShadow = true;
+                }
+                if (/finger|thumb|wrist/.test(o.name)) bones[o.name] = o;
+            });
 
-        // index finger resting on the shoulder button
-        const index = finger({ lengths: [0.03, 0.022, 0.017], radius: 0.0084, material: skin, nail: nailMat });
-        index.root.position.set(s * 0.104, -0.002, 0.03);
-        index.root.rotation.set(-0.12, Math.PI + s * 0.38, 0);
-        index.joints[1].rotation.x = 0.5;
-        index.joints[2].rotation.x = 0.4;
-        hand.add(index.root);
+            // In these files every joint hangs straight off the root, so bending one knuckle wouldn't
+            // carry the rest of the finger with it. Re-link them into proper chains (keeping their
+            // positions): wrist -> metacarpal -> proximal -> intermediate -> distal -> tip.
+            model.updateMatrixWorld(true);
+            const chains = [
+                ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
+                ...FINGERS.map((f) => ['metacarpal', ...SEGS, 'tip'].map((seg) => `${f}-finger-${seg}`)),
+            ];
+            for (const chain of chains) {
+                let parent = bones.wrist;
+                for (const name of chain) {
+                    if (!bones[name] || !parent) continue;
+                    parent.attach(bones[name]);
+                    parent = bones[name];
+                }
+            }
+            for (const b of Object.values(bones)) b.userData.rest = b.quaternion.clone();
 
-        // other fingers curled under the grip
-        [0.042, 0.06, 0.077].forEach((z, i) => {
-            const f = finger({ lengths: [0.026 - i * 0.002, 0.019, 0.015], radius: 0.0084 - i * 0.0006, material: skin, nail: nailMat });
-            f.root.position.set(s * 0.112, -0.016, z);
-            f.root.rotation.set(0, -s * Math.PI / 2, s * 0.15);
-            f.joints[0].rotation.x = 0.55;
-            f.joints[1].rotation.x = 0.85;
-            f.joints[2].rotation.x = 0.6;
-            hand.add(f.root);
-        });
+            // hoodie cuff + sleeve over the wrist
+            const cuff = new THREE.Group();
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.05, 48, 1, true), sleeveMat);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0062, 16, 48), sleeveMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = -0.025;
+            const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.16, 40, 1, true), sleeveBodyMat);
+            sleeve.position.y = 0.1;
+            cuff.add(band, rim, sleeve);
+            pad.add(cuff);
 
-        // wrist: a tapered tube from the palm back toward you
-        const wristPts = [
-            new THREE.Vector3(s * 0.092, -0.008, 0.09),
-            new THREE.Vector3(s * 0.104, -0.026, 0.14),
-            new THREE.Vector3(s * 0.116, -0.048, 0.19),
-        ];
-        const wrist = taperedTube(skin, 16, 28, 4);
-        wrist.update(wristPts, radiusCurve([[0, 0.03], [0.5, 0.025], [1, 0.024]]));
-        hand.add(wrist);
-
-        // ribbed hoodie cuff + sleeve, lined up with the wrist
-        const dir = wristPts[2].clone().sub(wristPts[1]).normalize();
-        const cuff = new THREE.Group();
-        cuff.position.copy(wristPts[2]).addScaledVector(dir, 0.012);
-        cuff.quaternion.setFromUnitVectors(up, dir);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 48, 1, true), sleeveMat);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0065, 16, 48), sleeveMat);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.y = -0.025; // wrist end
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.042, 0.26, 40, 1, true), new THREE.MeshPhysicalMaterial({
-            color: '#2f1050', roughness: 0.95, sheen: 1, sheenColor: new THREE.Color('#9a5ad8'), sheenRoughness: 0.8, side: THREE.DoubleSide,
-        }));
-        sleeve.position.y = 0.15; // runs back toward you
-        cuff.add(band, rim, sleeve);
-        hand.add(cuff);
+            hands[side] = { s, holder, model, bones, cuff };
+        }
     }
 
+    const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+    const m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+    const xAxis = new THREE.Vector3(1, 0, 0), yAxis = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1);
+
+    // Place a hand: build its rotation from the "fingers" and "back" directions, then move it so the
+    // palm lands on HAND.palm. Mirrored across X for the left hand.
+    function placeHand(h) {
+        const { s, holder, bones, cuff } = h;
+        const F = v1.set(HAND.fingers[0] * s, HAND.fingers[1], HAND.fingers[2]).normalize();
+        const Bk = v2.set(HAND.back[0] * s, HAND.back[1], HAND.back[2]);
+        Bk.addScaledVector(F, -Bk.dot(F)).normalize();
+        const T = v3.crossVectors(Bk, F);
+        // model axes -> controller axes. Right hand: X = back, Y = -fingers, Z = -(thumb side).
+        // Left hand model faces the other way along X.
+        if (s > 0) m4.makeBasis(Bk, F.clone().negate(), T.clone().negate());
+        else m4.makeBasis(Bk.clone().negate(), F.clone().negate(), T.clone());
+        holder.quaternion.setFromRotationMatrix(m4);
+        holder.scale.setScalar(HAND.scale);
+        holder.position.set(0, 0, 0);
+        holder.updateMatrixWorld(true);
+
+        // shift the hand so its relaxed thumb tip rests on the anchor (D-pad / button diamond)
+        for (const b of Object.values(bones)) b.quaternion.copy(b.userData.rest);
+        setThumbFlex(h, HAND.restFlex);
+        holder.updateMatrixWorld(true);
+        const tipNow = pad.worldToLocal(bones['thumb-tip'].getWorldPosition(new THREE.Vector3()));
+        holder.position.set(HAND.anchor[0] * s, TOP + HAND.anchor[1], HAND.anchor[2])
+            .add(new THREE.Vector3().fromArray(HAND.thumbLift)).sub(tipNow);
+        holder.updateMatrixWorld(true);
+
+        // cuff follows the wrist, pointing back up the arm
+        const wrist = bones.wrist;
+        const wp = pad.worldToLocal(wrist.getWorldPosition(new THREE.Vector3()));
+        const armDir = F.clone().negate();
+        cuff.position.copy(wp).addScaledVector(armDir, 0.012);
+        cuff.quaternion.setFromUnitVectors(yAxis, armDir);
+    }
+
+    // Reset every joint to its rest pose, then curl the fingers round the grip
+    function curlFingers(h) {
+        for (const b of Object.values(h.bones)) b.quaternion.copy(b.userData.rest);
+        for (const f of FINGERS) {
+            const c = HAND.curl[f];
+            SEGS.forEach((seg, i) => {
+                const bone = h.bones[`${f}-finger-${seg}`];
+                if (!bone) return;
+                bone.quaternion.multiply(q1.setFromAxisAngle(xAxis, c[i]));
+                if (i === 0 && HAND.spread[f]) bone.quaternion.multiply(q1.setFromAxisAngle(yAxis, HAND.spread[f] * h.s));
+            });
+        }
+    }
+
+    // Thumb reaching: swing the whole thumb from its base so it points at the button, then bend the
+    // two knuckles just enough that the tip lands on it (no twisting, so the skin never crumples)
+    const jp = new THREE.Vector3(), tp = new THREE.Vector3(), goal = new THREE.Vector3();
+    const dA = new THREE.Vector3(), dB = new THREE.Vector3(), qa = new THREE.Quaternion(), qp = new THREE.Quaternion();
+    function setThumbFlex(h, f) {
+        const prox = h.bones['thumb-phalanx-proximal'], dist = h.bones['thumb-phalanx-distal'];
+        prox.quaternion.copy(prox.userData.rest).multiply(q1.setFromAxisAngle(xAxis, -f * 0.9));
+        dist.quaternion.copy(dist.userData.rest).multiply(q1.setFromAxisAngle(xAxis, -f * 1.1));
+    }
+    function aimThumbBase(h) {
+        const meta = h.bones['thumb-metacarpal'], tip = h.bones['thumb-tip'];
+        meta.updateMatrixWorld(true);
+        meta.getWorldPosition(jp);
+        tip.getWorldPosition(tp);
+        dA.subVectors(tp, jp).normalize();
+        dB.subVectors(goal, jp).normalize();
+        qa.setFromUnitVectors(dA, dB);
+        meta.getWorldQuaternion(q2).premultiply(qa);
+        meta.parent.getWorldQuaternion(qp).invert();
+        meta.quaternion.copy(qp.multiply(q2));
+        meta.updateMatrixWorld(true);
+    }
+    function reachThumb(h, targetLocal) {
+        const meta = h.bones['thumb-metacarpal'], tip = h.bones['thumb-tip'];
+        if (!meta || !tip) return;
+        pad.localToWorld(goal.copy(targetLocal));
+        meta.getWorldPosition(jp);
+        const want = jp.distanceTo(goal);
+        // bisection on how much to bend: more bend = shorter reach
+        let lo = 0, hi = HAND.maxFlex;
+        for (let i = 0; i < 10; i++) {
+            const f = (lo + hi) / 2;
+            setThumbFlex(h, f);
+            meta.updateMatrixWorld(true);
+            tip.getWorldPosition(tp);
+            if (tp.distanceTo(jp) > want) lo = f; else hi = f;
+        }
+        setThumbFlex(h, (lo + hi) / 2);
+        aimThumbBase(h);
+        aimThumbBase(h);
+    }
+
+    function poseHands() {
+        for (const h of Object.values(hands)) {
+            placeHand(h);
+            curlFingers(h);
+            h.holder.updateMatrixWorld(true);
+        }
+    }
     shadows(root);
-    // the thumbs change shape every frame, so they skip shadow casting (avoids flickery streaks)
-    for (const t of Object.values(thumbs)) {
-        t.mesh.castShadow = t.nail.castShadow = false;
-        t.mesh.receiveShadow = false;
-    }
+    poseHands();
 
     /* ---- posing: called every frame from main.js ---- */
-    // Bend a thumb from its base in the palm, over the knuckle, down onto `local` (a button)
-    const K = new THREE.Vector3(), M = new THREE.Vector3(), T = new THREE.Vector3(), B = new THREE.Vector3();
-    const tan = new THREE.Vector3(), nUp = new THREE.Vector3(), side = new THREE.Vector3(), basis = new THREE.Matrix4();
-    function aim(thumb, local, press) {
-        const s = thumb.side;
-        B.set(s * 0.082, -0.002, 0.092);
-        K.set(s * 0.07, 0.02 - press * 0.002, 0.06);
-        T.copy(local).add(new THREE.Vector3(0, 0.0065 - press * 0.0032, 0.003));
-        M.lerpVectors(K, T, 0.55).add(new THREE.Vector3(0, 0.007 - press * 0.003, 0));
-        thumb.mesh.update([B.clone(), K.clone(), M.clone(), T.clone()], THUMB_RADIUS);
-
-        // nail sits on top of the tip, lined up with the thumb
-        const curve = thumb.mesh.curve;
-        curve.getTangentAt(0.9, tan);
-        nUp.set(0, 1, 0).addScaledVector(tan, -tan.y).normalize();
-        side.crossVectors(nUp, tan).normalize();
-        basis.makeBasis(side, nUp, tan);
-        thumb.nail.quaternion.setFromRotationMatrix(basis);
-        curve.getPointAt(0.9, thumb.nail.position).addScaledVector(nUp, THUMB_RADIUS(0.9) * 0.86);
-    }
-
     const target = new THREE.Vector3();
+    const lift = new THREE.Vector3();
     function update(h) {
         dpad.rotation.z = -h.dir.x * 0.22 * h.dpadPress;
         dpad.rotation.x = h.dir.y * 0.22 * h.dpadPress;
-        aim(thumbs.left, target.set(dpad.position.x + h.dir.x * 0.011 * h.dpadPress, TOP, dpad.position.z), h.dpadPress);
 
         const btn = buttons[h.rightTarget] || buttons.a;
         for (const b of Object.values(buttons)) {
             b.position.y = b.userData.rest - (b === btn ? 0.0025 * h.rightPress : 0);
         }
-        aim(thumbs.right, target.set(btn.position.x, TOP, btn.position.z), h.rightPress);
+
+        for (const hand of Object.values(hands)) curlFingers(hand);
+        pad.updateMatrixWorld(true);
+        if (HAND.noIK) return; // testing switch: skip thumb reaching
+        if (hands.left) {
+            lift.fromArray(HAND.thumbLift).y -= 0.004 * h.dpadPress;
+            target.set(dpad.position.x + h.dir.x * 0.011 * h.dpadPress, TOP, dpad.position.z).add(lift);
+            reachThumb(hands.left, target);
+        }
+        if (hands.right) {
+            lift.fromArray(HAND.thumbLift).y -= 0.004 * h.rightPress;
+            target.set(btn.position.x, TOP, btn.position.z).add(lift);
+            reachThumb(hands.right, target);
+        }
     }
 
-    return { root, pad, dpad, buttons, thumbs, TOP, update };
+    const thumbs = hands; // kept for main.js compatibility
+    return { root, pad, dpad, buttons, thumbs, TOP, update, hands, HAND, poseHands };
 }
