@@ -13,11 +13,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAMES } from './games.js?v=4';
 import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
-import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=6';
+import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,6 +59,21 @@ scene.add(camera);
 // post-processing: bloom makes the TV, neon and LEDs glow
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+// Safety pass before the bloom: some GPUs (notably Apple's) occasionally produce invalid pixels
+// (NaN/Infinity). Bloom blurs those into flashing black boxes, so replace them with safe values first.
+composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        // NaN fails every comparison, so it falls through to 0; Infinity is capped
+        float safe(float x) { return (x >= 0.0 && x < 16.0) ? x : (x >= 16.0 ? 16.0 : 0.0); }
+        void main() {
+            vec4 c = texture2D(tDiffuse, vUv);
+            gl_FragColor = vec4(safe(c.r), safe(c.g), safe(c.b), 1.0);
+        }`,
+}));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.35, 0.95);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
