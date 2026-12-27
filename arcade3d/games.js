@@ -50,4 +50,13 @@ export const GAMES = [
         color: '#4d7f37',
         accent: '#ffd23c',
     },
+    {
+        name: 'Beans N Drizzle',
+        url: 'https://lewiscoded.github.io/Beans-N-Drizzle/',
+        source: 'https://github.com/Lewiscoded/Beans-N-Drizzle',
+        thumb: './assets/games/beans-n-drizzle.jpg',
+        tagline: 'Warm drinks. Rainy days. Cozy café.',
+        color: '#f29aa8',
+        accent: '#e0607e',
+    },
 ];

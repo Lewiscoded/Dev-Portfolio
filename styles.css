@@ -401,7 +401,7 @@ footer {
 }
 
 .banner-thumbs img {
-    width: 150px;
+    width: 128px;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     border-radius: 8px;

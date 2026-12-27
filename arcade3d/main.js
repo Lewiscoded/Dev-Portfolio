@@ -16,9 +16,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GAMES } from './games.js?v=4';
+import { GAMES } from './games.js?v=5';
 import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
-import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=7';
+import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,8 +115,9 @@ scene.add(consoleBox.group);
 // cartridges stand on the stand, either side of the console (one spot per game)
 const PHONE = window.innerWidth / window.innerHeight < 0.9;
 // phones see less of the stand, so the right-hand cartridges fan out, overlapping a little
-const SHELF_X = PHONE ? [-0.46, -0.3, 0.27, 0.36, 0.45] : [-0.46, -0.3, 0.3, 0.46, 0.62];
-const SHELF_Z = PHONE ? [0, 0, 0, 0.036, 0.072] : [];
+// three cartridges each side of the console (staggered toward you on narrow phone screens)
+const SHELF_X = PHONE ? [-0.45, -0.36, -0.27, 0.27, 0.36, 0.45] : [-0.62, -0.46, -0.3, 0.3, 0.46, 0.62];
+const SHELF_Z = PHONE ? [0.072, 0.036, 0, 0, 0.036, 0.072] : [];
 const carts = GAMES.map((game, i) => {
     const mesh = buildCartridge(game, makeLabelTexture(game, images[i]));
     const rest = new THREE.Vector3(SHELF_X[i] ?? 0, STAND_TOP + CART.h / 2 + 0.006, -0.42 + (SHELF_Z[i] ?? 0));
