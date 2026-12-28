@@ -16,8 +16,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GAMES } from './games.js?v=5';
-import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=3';
+import { GAMES } from './games.js?v=6';
+import { loadImage, makeLabelTexture, makeNeonTexture, TVScreen, PIXEL_FONT } from './textures.js?v=5';
 import { buildRoom, buildStand, buildTV, buildConsole, buildCartridge, buildController, CART, STAND_TOP } from './models.js?v=8';
 
 const $ = (id) => document.getElementById(id);
@@ -422,7 +422,7 @@ function updateInfo() {
     $('info-tag').textContent = g.tagline;
     $('info-source').href = g.source;
     $('info-state').textContent = state === 'loaded' ? 'CARTRIDGE IN — PRESS START'
-        : g.shelved ? 'SHELVED — BACK SOON' : 'SELECT A GAME';
+        : g.shelved ? (g.soon ? 'COMING SOON' : 'SHELVED — BACK SOON') : 'SELECT A GAME';
 }
 updateInfo();
 

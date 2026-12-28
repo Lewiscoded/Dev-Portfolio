@@ -2,6 +2,7 @@
 // Add a game here and it gets its own cartridge on the shelf and a page in the TV menu.
 // `color` tints the cartridge shell, `accent` is used for the label stripe and TV glow.
 // Set `shelved: true` to keep a game on the shelf but stop it being played.
+// Add `soon: true` too to show it as COMING SOON (art stays in colour) instead of SHELVED.
 
 export const GAMES = [
     {
@@ -58,5 +59,7 @@ export const GAMES = [
         tagline: 'Warm drinks. Rainy days. Cozy café.',
         color: '#f29aa8',
         accent: '#e0607e',
+        shelved: true, // not playable yet...
+        soon: true,    // ...shown as COMING SOON
     },
 ];

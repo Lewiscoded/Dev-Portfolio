@@ -788,6 +788,25 @@ footer {
     box-shadow: 0 4px 0 #18181b;
 }
 
+/* coming-soon games: like shelved, but the art stays in colour (just dimmed) with a pink tape */
+.game-card.soon .game-screen img,
+.game-card.soon:hover .game-screen img {
+    filter: brightness(0.7) saturate(0.9);
+}
+
+.shelf-tape.soon {
+    color: #fff;
+    background: repeating-linear-gradient(45deg, #e0607e 0 18px, #c94d6a 18px 36px);
+}
+
+.game-card.soon .shelf-note {
+    color: #f3a6b6;
+}
+
+.banner-thumbs img.soon-thumb {
+    filter: brightness(0.75);
+}
+
 .banner-thumbs img.shelved-thumb {
     filter: grayscale(1) brightness(0.6);
 }
