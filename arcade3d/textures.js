@@ -54,7 +54,7 @@ export function makeLabelTexture(game, img) {
 
     ctx.fillStyle = '#111';
     ctx.fillRect(0, 0, c.width, c.height);
-    if (game.shelved) ctx.filter = 'grayscale(1) brightness(0.6)';
+    if (game.shelved) ctx.filter = game.soon ? 'brightness(0.75)' : 'grayscale(1) brightness(0.6)';
     drawCover(ctx, img, 10, 10, 300, 186);
     ctx.filter = 'none';
 
@@ -67,19 +67,21 @@ export function makeLabelTexture(game, img) {
     fitText(ctx, game.name.toUpperCase(), 290, 18);
     ctx.fillText(game.name.toUpperCase(), c.width / 2, 233);
 
-    if (game.shelved) drawShelvedTape(ctx, c.width / 2, 100, 340, 40, 14);
+    if (game.shelved) drawShelvedTape(ctx, c.width / 2, 100, 340, 40, game.soon ? 12 : 14, game.soon ? 'COMING SOON' : 'SHELVED', game.soon ? SOON_TAPE : undefined);
 
     return canvasTexture(c);
 }
 
-// Yellow/black "SHELVED" tape across a shelved game's art
-function drawShelvedTape(ctx, cx, cy, w, h, size, text = 'SHELVED') {
+// Striped tape across a shelved (yellow) or coming-soon (pink) game's art
+const SHELF_TAPE = { base: '#e5ca72', stripe: '#c9a94c', text: '#111' };
+const SOON_TAPE = { base: '#e0607e', stripe: '#c94d6a', text: '#fff' };
+function drawShelvedTape(ctx, cx, cy, w, h, size, text = 'SHELVED', colors = SHELF_TAPE) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-0.1);
-    ctx.fillStyle = '#e5ca72';
+    ctx.fillStyle = colors.base;
     ctx.fillRect(-w / 2, -h / 2, w, h);
-    ctx.fillStyle = '#c9a94c';
+    ctx.fillStyle = colors.stripe;
     for (let x = -w / 2; x < w / 2; x += 24) {
         ctx.beginPath();
         ctx.moveTo(x, -h / 2);
@@ -88,7 +90,7 @@ function drawShelvedTape(ctx, cx, cy, w, h, size, text = 'SHELVED') {
         ctx.lineTo(x - h * 0.6, h / 2);
         ctx.fill();
     }
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = colors.text;
     ctx.font = `${size}px ${PIXEL_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -172,12 +174,16 @@ export class TVScreen {
 
         // thumbnail of the highlighted game
         const shelved = games[index].shelved;
-        ctx.fillStyle = shelved ? '#444' : games[index].accent;
+        const soon = games[index].soon;
+        ctx.fillStyle = shelved && !soon ? '#444' : games[index].accent;
         ctx.fillRect(116, 80, 408, 258);
-        if (shelved) ctx.filter = 'grayscale(1) brightness(0.55)';
+        if (shelved) ctx.filter = soon ? 'brightness(0.7)' : 'grayscale(1) brightness(0.55)';
         drawCover(ctx, images[index], 120, 84, 400, 250);
         ctx.filter = 'none';
-        if (shelved) drawShelvedTape(ctx, 320, 200, 420, 48, 16, 'SHELVED · UNDER REPAIR');
+        if (shelved) {
+            if (soon) drawShelvedTape(ctx, 320, 200, 420, 48, 16, 'COMING SOON · STILL BREWING', SOON_TAPE);
+            else drawShelvedTape(ctx, 320, 200, 420, 48, 16, 'SHELVED · UNDER REPAIR');
+        }
 
         fitText(ctx, games[index].name.toUpperCase(), 520, 20);
         const size = parseInt(ctx.font, 10);
@@ -196,7 +202,7 @@ export class TVScreen {
             ctx.fillRect(320 - games.length * 12 + i * 24 + 4, 428, 14, 8);
         });
 
-        this._text(shelved ? '◀▶ CHOOSE   BACK SOON' : '◀▶ CHOOSE   A INSERT', 320, 458, 11, '#9a8fb0');
+        this._text(shelved ? (soon ? '◀▶ CHOOSE   COMING SOON' : '◀▶ CHOOSE   BACK SOON') : '◀▶ CHOOSE   A INSERT', 320, 458, 11, '#9a8fb0');
 
         // shake + message when you try to insert a shelved game
         if (denied > 0 && Math.floor(time * 6) % 2 === 0) {
